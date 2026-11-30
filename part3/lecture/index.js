@@ -2,6 +2,31 @@ const express = require('express')
 const middleware = require('./lib/middleware')
 const app = express()
 
+// Connection to mongoDB
+const mongoose = require('mongoose')
+
+const password = process.argv[2]
+const url = `mongodb+srv://olivier:${password}@cluster0.clhx5yi.mongodb.net/noteApp`
+
+mongoose.set('strictQuery', false)
+mongoose.connect(url, {family: 4})
+
+const noteSchema = new mongoose.Schema({
+  content: String,
+  important: Boolean
+})
+
+noteSchema.set('toJSON', {
+  transform: (document, returnedObject) => {
+    returnedObject.id = returnedObject._id.toString()
+    delete returnedObject._id
+    delete returnedObject.__v
+  }
+})
+
+const Note = mongoose.model('Note', noteSchema)
+
+
 app.use(express.json())
 app.use(middleware.requestLogger)
 
@@ -28,7 +53,9 @@ app.get('/', (request, response) => {
 })
 
 app.get('/api/notes', (request, response) => {
-  response.json(notes)
+  Note.find({}).then(notes => {
+    response.json(notes)
+  })
 })
 
 app.get('/api/notes/:id', (request, response) => {
